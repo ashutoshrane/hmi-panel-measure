@@ -112,8 +112,15 @@ class RawIges:
         self.unread[t] += 1   # shortcut: lines, arcs and NURBS only; add 104/106/112 when a file needs them
         return []
 
+    def colour(self, de):
+        """(red, green, blue) from 0 to 1, or None if the file gives none."""
+        c = int(self.D[de][16:24] or 0)
+        if c < 0:
+            return tuple(min(1, x / 100) for x in self.nums(-c)[:3])
+        return {1: (0, 0, 0), 2: (1, 0, 0), 3: (0, 1, 0), 4: (0, 0, 1), 5: (1, 1, 0), 6: (1, 0, 1), 7: (0, 1, 1), 8: (1, 1, 1)}.get(c)
+
     def solids(self):
-        """[{names, faces: [edge points of each face]}] for each B-rep solid (186), in file order."""
+        """[{names, edges: curves of each face, colour: the most common face colour}] for each B-rep solid (186), in file order."""
         groups = collections.defaultdict(list)
         for de in self.entities():
             if self.type(de) == 402 and self.form(de) in (1, 7, 14, 15):
@@ -126,11 +133,12 @@ class RawIges:
         for de in self.entities():
             if self.type(de) != 186:
                 continue
-            p, faces = self.nums(de), []
+            p, faces, seen = self.nums(de), [], collections.Counter()
             for sh in [int(p[0])] + [int(x) for x in p[3:3 + 2*int(p[2]):2]]:
                 q = self.nums(sh)
                 for f in q[1:1 + 2*int(q[0]):2]:
                     fp, pts = self.nums(int(f)), []
+                    seen[self.colour(int(f)) or self.colour(de)] += 1
                     for loop in fp[3:3 + int(fp[1])]:
                         lp, i = self.nums(int(loop)), 1
                         for _ in range(int(lp[0])):
@@ -142,7 +150,7 @@ class RawIges:
                                     lists[ptr] = [int(e[1 + 5*j]) for j in range(int(e[0]))]
                                 pts.append(lists[ptr][idx - 1])
                     faces.append(pts)
-            out.append({"names": groups.get(de, []), "edges": faces})
+            out.append({"names": groups.get(de, []), "edges": faces, "colour": seen.most_common(1)[0][0] if seen else None})
         return out
 
 
@@ -154,15 +162,47 @@ def cli(*args):
 
 def import_model(model, work):
     script, out, design = work / "import.json", work / "import_result.json", work / "model.sc"
-    script.write_text(json.dumps({"commands": [
+    todo = json.dumps({"commands": [
         {"command": "file.insert_step", "params": {"path": str(model), "link": False, "flatten": True}},
-        {"command": "inspect.measure", "params": {}}]}))
+        {"command": "inspect.measure", "params": {}}]})
+    age = lambda p: p.stat().st_mtime if p.exists() else 0
+    # an earlier import is used again only if neither the CAD file nor the saved design changed since
+    if script.exists() and script.read_text() == todo and age(design) > age(model) and 0 < age(out) and abs(age(design) - age(out)) < 10:
+        ins, meas = json.loads(out.read_text(encoding="utf8"))[:2]
+        return design, ins, meas["bodies"]
+    script.write_text(todo)
     # --allow-errors: a body SolidCraft cannot measure must not hide the others; they are listed in the report
     code, log = cli("run", script, "--save", design, "--results", "--allow-errors", "--json-out", out)
     if code or not design.exists():
         sys.exit("SolidCraft could not import the file:\n" + log)
     ins, meas = json.loads(out.read_text(encoding="utf8"))[:2]
     return design, ins, meas["bodies"]
+
+
+def read_parts(solids, bodies, ignore):
+    """Real part names: SolidCraft shows a layer name, the raw file links that layer to the part name.
+    One solid on several layers is imported once per layer, so only the first copy is kept."""
+    skip = re.compile(ignore)
+    by_layer = {n: i for i, s in enumerate(solids) for n in s["names"]}
+    parts, copies = {}, 0
+    for b in bodies:
+        i = by_layer.get(b["name"].split(":")[0])
+        key = i if i is not None else (b["name"], json.dumps(b.get("bbox")))
+        if key in parts:
+            copies += 1
+            continue
+        names = [n for n in solids[i]["names"] if not skip.search(n)] if i is not None else []
+        parts[key] = {"body": b["name"], "name": (names or [b["name"]])[-1], "named": bool(names), "raw": solids[i] if i is not None else None,
+                      "error": b.get("error"), "faces": b.get("faces")}
+    return parts, copies
+
+
+def camera(W, V, target, distance):
+    """SolidCraft camera looking along -W with V pointing up in the picture."""
+    yaw, pitch = math.atan2(-W[0], -W[1]), math.asin(max(-1, min(1, W[2])))
+    base_up = (0, 0, 1) if abs(W[2]) < .99 else (math.sin(yaw), math.cos(yaw), 0)
+    base_right = cross(tuple(-x for x in W), base_up)
+    return {"target": list(target), "yaw": yaw, "pitch": pitch, "distance": distance, "roll": -math.atan2(dot(V, base_right), dot(V, base_up))}
 
 
 # ---------- 2D geometry on the view plane ----------
@@ -260,34 +300,39 @@ def stroke(loops):
 
 
 # ---------- optional offline AI: names labels and suggests roles, never measures ----------
+def png(w, h, rows, colour):
+    chunk = lambda n, d: struct.pack(">I", len(d)) + n + d + struct.pack(">I", zlib.crc32(n + d))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2 if colour else 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + bytes(r) for r in rows))) + chunk(b"IEND", b""))
+
+
 def label_png(loops, b, scale=20, pad=20):
     """Black shapes on white, so the model sees only the label."""
     S = [s for l in loops for s in segs(l)]
     w, h = int((b[2]-b[0])*scale) + 2*pad, int((b[3]-b[1])*scale) + 2*pad
-    img = bytearray()
+    img = []
     for j in range(h):
         y, row = b[3] - (j + .5 - pad) / scale, bytearray(b"\xff" * w)
         xs = sorted(x0 + (y-y0) * (x1-x0) / (y1-y0) for (x0, y0), (x1, y1) in S if (y0 > y) != (y1 > y))
         for a, c in zip(xs[::2], xs[1::2]):
             i, k = (round((x - b[0]) * scale) + pad for x in (a, c))
             row[i:k] = bytes(k - i)
-        img += b"\0" + row
-    chunk = lambda n, d: struct.pack(">I", len(d)) + n + d + struct.pack(">I", zlib.crc32(n + d))
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(img))) + chunk(b"IEND", b"")
+        img.append(row)
+    return png(w, h, img, False)
 
 
-def ask_ai(model, prompt, schema, png=None):
+def ask_ai(model, prompt, schema, *pngs):
     """Ask Ollama on this PC. The address is fixed and proxies are off, so CAD data cannot leave the machine."""
     if "cloud" in model:
         sys.exit("config 'offline_ai': cloud models run on someone else's server, use a local one")
     web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    # the model can think in circles and run out of room without answering; a little randomness gets it out
+    # an answer can run out of room before it is complete; a little randomness gets it out
     for seed, heat in enumerate((0, .5, .8)):
         body = {"model": model, "stream": False, "format": schema, "options": {"temperature": heat, "seed": seed, "num_ctx": 8192, "num_predict": 1500}}
-        if png:
-            body |= {"prompt": prompt, "images": [base64.b64encode(png).decode()], "think": True}
-        else:    # shortcut: Qwen's own chat format with the thinking step left empty, 100 times faster; another model family needs its own
-            body |= {"prompt": f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "raw": True}
+        # shortcut: Qwen's own chat format with the thinking step left empty, 10 to 100 times faster; another model family needs its own
+        pics = "".join(f"[img-{i}]" for i in range(len(pngs)))
+        body |= {"prompt": f"<|im_start|>user\n{pics}{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "raw": True,
+                 "images": [base64.b64encode(p).decode() for p in pngs]}
         with web.open(urllib.request.Request("http://127.0.0.1:11434/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=180) as r:
             text = json.load(r)["response"]
         try:
@@ -297,10 +342,10 @@ def ask_ai(model, prompt, schema, png=None):
     raise ValueError("no complete answer in 3 tries")
 
 
-def read_label(model, png):
+def read_label(model, pic):
     s = {"type": "object", "properties": {"kind": {"enum": ["text", "picture"]}, "content": {"type": "string"}}, "required": ["kind", "content"]}
     a = ask_ai(model, "This is one label or icon from a control panel. If it is text, give exactly the characters you see, including signs such as + or -. "
-                      "If it is a picture, describe it in at most four words.", s, png)
+                      "If it is a picture, describe it in at most four words.", s, pic)
     return a["content"].strip() if a["kind"] == "text" else f"picture: {a['content'].strip()}"
 
 
@@ -328,26 +373,17 @@ def main(model, cfg_path, out):
     solids = raw.solids()
     design, ins, bodies = import_model(model, work)
 
-    # Real part names: SolidCraft shows a layer name, the raw file links that layer to the part name.
-    # One solid on several layers is imported once per layer, so only the first copy is kept.
-    skip = re.compile(cfg["ignore_names"])
-    by_layer = {n: i for i, s in enumerate(solids) for n in s["names"]}
-    parts, copies = {}, 0
-    for b in bodies:
-        i = by_layer.get(b["name"].split(":")[0])
-        key = i if i is not None else (b["name"], json.dumps(b.get("bbox")))
-        if key in parts:
-            copies += 1
-            continue
-        names = [n for n in solids[i]["names"] if not skip.search(n)] if i is not None else []
-        parts[key] = {"body": b["name"], "name": (names or [b["name"]])[-1], "raw": solids[i] if i is not None else None,
-                      "error": b.get("error"), "faces": b.get("faces")}
+    parts, copies = read_parts(solids, bodies, cfg["ignore_names"])
     role = {}
     for p in parts.values():
-        p["role"] = next((r for r, rx in cfg["roles"].items() if re.search(rx, p["name"])), None)
+        if cfg.get("parts"):       # written by analyse.py; it lists every part to measure, so the name rules do not apply
+            fixed = cfg["parts"].get(p["body"], {"name": p["name"], "role": None})
+            p["name"], p["role"] = fixed["name"], fixed["role"]
+        else:
+            p["role"] = next((r for r, rx in cfg["roles"].items() if re.search(rx, p["name"])), None)
         if p["role"]:
             role.setdefault(p["role"], []).append(p)
-    if len(role.get("panel", [])) != 1 or not role.get("button"):
+    if len(role.get("panel", [])) != 1:
         names = sorted({p["name"] for p in parts.values()})
         hint = ""
         if ai:
@@ -355,7 +391,7 @@ def main(model, cfg_path, out):
                 hint = f"\n\nSuggested by {ai} on this PC. Check it, then paste it into the config:\n" + json.dumps({"roles": suggest_roles(ai, names)}, indent=2)
             except (OSError, ValueError, KeyError) as x:
                 hint = f"\n\nNo suggestion, the offline AI did not answer: {x}"
-        sys.exit("config 'roles' must match one panel and at least one button. Parts in this file:\n  " + "\n  ".join(names) + hint)
+        sys.exit("config 'roles' must match exactly one panel. Try analyse.py, which finds the parts itself. Parts in this file:\n  " + "\n  ".join(names) + hint)
 
     used = [p for ps in role.values() for p in ps]
     snap = work / "geometry.json"
@@ -501,11 +537,11 @@ def main(model, cfg_path, out):
         ic["id"] = f"ICON_{n}"
     for ic in icons:
         ic["text"], ic["ai"] = cfg["icon_names"].get(ic["id"], ""), False
-        png = label_png([l for g in ic["glyphs"] for l in g["loops"]], ic["box"])
-        (work / f"{ic['id']}.png").write_bytes(png)
+        pic = label_png([l for g in ic["glyphs"] for l in g["loops"]], ic["box"])
+        (work / f"{ic['id']}.png").write_bytes(pic)
         if ai and not ic["text"]:
             try:
-                ic["text"], ic["ai"] = read_label(ai, png), True
+                ic["text"], ic["ai"] = read_label(ai, pic), True
             except (ValueError, KeyError) as x:
                 print(f"offline AI could not read {ic['id']}: {x}")
             except OSError as x:
@@ -534,8 +570,9 @@ def main(model, cfg_path, out):
         inner = [box_gap(a["box"], c["box"]) for a, c in zip(G, G[1:])]
         add(ic["id"], "icon", "shape_spacing_min", min(inner) if inner else None, "smallest gap between neighbouring letters or strokes",
             note="" if inner else "single shape")
-        g, n_ = nearest(ic, buttons)
-        add(ic["id"], "icon", "to_button", g, "edge to edge, nearest button", note=n_)
+        if buttons:
+            g, n_ = nearest(ic, buttons)
+            add(ic["id"], "icon", "to_button", g, "edge to edge, nearest button", note=n_)
         if len(icons) > 1:
             g, n_ = nearest(ic, [o for o in icons if o is not ic])
             add(ic["id"], "icon", "to_next_icon", g, "edge to edge, nearest icon", note=n_)
@@ -559,14 +596,10 @@ def main(model, cfg_path, out):
     keep = {p["body"] for p in used}
     hide = [a for b in bodies if b["name"] not in keep for a in ("--body", b["name"] + ":opacity=0")]
     c3 = [sum(uv * ax[k] for uv, ax in zip(((panel["box"][0]+panel["box"][3])/2, (panel["box"][1]+panel["box"][4])/2, surf), (U, V, W))) for k in range(3)]
-    yaw, pitch = math.atan2(-W[0], -W[1]), math.asin(max(-1, min(1, W[2])))
-    cam = {"target": c3, "yaw": yaw, "pitch": pitch, "distance": 260}
-    # roll turns the picture so that up_axis points up
-    base_up = (0, 0, 1) if abs(W[2]) < .99 else (math.sin(yaw), math.cos(yaw), 0)
-    base_right = cross(tuple(-x for x in W), base_up)
-    cam["roll"] = -math.atan2(dot(V, base_right), dot(V, base_up))
+    size = max(panel["box"][3] - panel["box"][0], panel["box"][4] - panel["box"][1])
+    cam = camera(W, V, c3, 1.88 * size)
     pic = ["--no-grid", "--no-axes", "--width", 1500, "--height", 950]
-    jobs = {"whole_model.png": ["--view", "iso", *pic], "whole_front.png": ["--camera", json.dumps({**cam, "distance": 620}), *pic],
+    jobs = {"whole_model.png": ["--view", "iso", *pic], "whole_front.png": ["--camera", json.dumps({**cam, "distance": 4.5 * size}), *pic],
             "panel.png": ["--camera", json.dumps(cam), *pic, *hide]}
     with ThreadPoolExecutor(3) as ex:
         res = list(ex.map(lambda j: cli("snapshot", design, "--out", out / j[0], *j[1]), jobs.items()))
@@ -597,7 +630,7 @@ def main(model, cfg_path, out):
     write = lambda: (out / "report.html").write_text(report(info, rows, items, icons, outer, flats, main_face, out, cfg), encoding="utf8")
     write()
     names = {i["id"]: i["p"]["body"] for i in items if i["kind"] == "button"}
-    r = subprocess.run([sys.executable, "-I", Path(__file__).with_name("validate.py"), out, panel["body"], *[f"{k}={v}" for k, v in names.items()]], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-I", Path(__file__).with_name("validate.py"), out, panel["body"], json.dumps([U, V, W]), *[f"{k}={v}" for k, v in names.items()]], capture_output=True, text=True)
     print("second check with SolidCraft's Measure command:", "done" if r.returncode == 0 else "FAILED\n" + r.stderr[-500:])
     write()
     st = collections.Counter(r["status"] for r in rows)

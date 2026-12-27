@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behind the scenes: how the panel is measured</title>
+<meta name="description" content="Every step from CAD file to report, who does it, what was tested and what went wrong.">
+<link rel="stylesheet" href="style.css">
+<header><div class="in">
+<a class="back" href="index.html">Back to the overview</a>
+<h1>What happens behind the scenes</h1>
+<p class="lead">Three helpers share the work. SolidCraft opens the CAD file. The offline AI looks at pictures and says what things are. Plain geometry decides what is visible, what touches what, and every number.</p>
+</div></header>
+<main>
+<section style="border:0;margin-top:0"><h2>1. Open the file</h2><p class="who"><b>SolidCraft</b>, about 20 seconds</p>
+<p>SolidCraft imports the IGES file. The script also reads the same file as text, to recover part names, colours and exact edges. SolidCraft made 158 bodies from this file. The script saw that 113 were repeat copies and kept the 45 real parts.</p></section>
+
+<section><h2>2. Find the front</h2><p class="who"><span class="ai"><b class="ai">AI</b></span>, about 1 second per picture</p>
+<p>The AI gets a picture from each of six sides and answers four questions: what is this, how many buttons, is there a display, which words can you read? The side with the most controls is the front.</p>
+<div class="pics six"><figure class="yes"><img src="img/side-py.png" alt=""><figcaption><b>Front.</b> Steering wheel, display, reads RENAULT</figcaption></figure><figure><img src="img/side-ny.png" alt=""><figcaption>Steering wheel, no controls</figcaption></figure><figure><img src="img/side-px.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nx.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-pz.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nz.png" alt=""><figcaption>No controls. The AI called this side a submarine</figcaption></figure></div></section>
+
+<section><h2>3. Work out what each part is</h2><p class="who"><b>Geometry</b> first, then <span class="ai">AI</span>, then <b>geometry</b> again</p>
+<p>Geometry removes parts that cannot be seen from the front. Of 45 parts, about 30 are left, and only about 10 different shapes. The AI sees each shape twice: once as it is, and once coloured pink.</p>
+<div class="pics four"><figure><img src="img/part-buttons.png" alt=""><figcaption><b>Buttons.</b> Correct</figcaption></figure><figure><img src="img/part-display.png" alt=""><figcaption><b>Display.</b> Correct</figcaption></figure><figure><img src="img/part-lights.png" alt=""><figcaption><b>Lights.</b> Correct once real colours were added</figcaption></figure><figure><img src="img/part-screw.png" alt=""><figcaption><b>Screw.</b> The AI said button. The size rule corrected it</figcaption></figure></div>
+<p>Then fixed rules correct the AI:</p>
+<ul><li>Buttons must touch the panel. This removed four large screws that sit on the plate next to it.</li>
+<li>Anything under 7 mm is too small for a finger, so it is not a button. This removed three small screws.</li>
+<li>A light wider than 8 mm is treated as a lit button.</li>
+<li>A part that holds lights or a display is their frame, not one of them.</li></ul></section>
+
+<section><h2>4. Find which way is up</h2><p class="who"><span class="ai">AI</span>, 8 votes</p>
+<p>In the CAD file the wheel lies on its side. The AI compares four turned pictures, eight times, in a different order each time. If fewer than six votes agree, the report says it is not sure.</p>
+<div class="pics four"><figure><img src="img/turn0.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn1.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn2.png" alt=""><figcaption>0 votes</figcaption></figure><figure class="yes"><img src="img/turn3.png" alt=""><figcaption><b>8 of 8 votes</b></figcaption></figure></div></section>
+
+<section><h2>5. A person confirms</h2><p class="who"><b>You</b></p>
+<p>The result is shown as a list and a coloured picture. Press Enter to accept it, or type a correction such as "the display should be ignored" or "the allen screws are buttons".</p></section>
+
+<section><h2>6. Measure and check</h2><p class="who"><b>Geometry</b> and <b>SolidCraft</b>, about 1 minute</p>
+<p>Sizes come from the exact edges of each part. They are calculated a second time from the text of the IGES file, and spacing is measured again with SolidCraft's own Measure command. The AI takes no part in this step.</p></section>
+
+<section><h2>7. Read the labels</h2><p class="who"><span class="ai">AI</span>, about 1 second per label</p>
+<p>Each engraved label is redrawn as a clean black and white picture, and the AI reads it.</p>
+<div class="pics four"><figure><img src="img/label3.png" alt=""><figcaption>Read as RENAULT SPORT</figcaption></figure><figure><img src="img/label5.png" alt=""><figcaption>Read as PAGE+</figcaption></figure></div></section>
+
+<section><h2>Findings</h2>
+<div class="scroll"><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody>
+<tr><th>New model, normal part names, no setup</th><td>Panel, 6 buttons, display and 8 lights found. All 204 values equal to the setup made by hand</td></tr>
+<tr><th>Same model, every part name removed</th><td>Same result after the fixes below. All 204 values equal</td></tr>
+<tr><th>Sizes against the raw file</th><td>117 checked, no difference found</td></tr>
+<tr><th>Spacing and stroke against SolidCraft's Measure</th><td>17 checked. Distances agree to 0.006 mm, strokes are in range</td></tr>
+<tr><th>Reading labels</th><td>7 of 7</td></tr>
+<tr><th>Understanding requests about the report</th><td>28 of 30</td></tr>
+<tr><th>Understanding corrections</th><td>8 of 9</td></tr>
+<tr><th>A simple test part that is not a panel</th><td>Refused, nothing measured</td></tr>
+</tbody></table></div>
+<h3>What went wrong on the way</h3>
+<ul><li><b>The AI alone was not reliable.</b> In the first test without names it got 6 of 19 shapes right, because it called hidden washers and screws buttons. Combining it with geometry fixed this.</li>
+<li><b>SolidCraft imported the 12 mm buttons as 20 mm balls</b> without a clear warning. Sizes are therefore taken from the edges.</li>
+<li><b>Small changes in wording changed the AI's answers.</b> That is why size and contact rules have the last word.</li>
+<li><b>The AI can misread a request.</b> "Delete all the results" became "remove the limits". It shows its plan and waits for a yes, so nothing changes by accident.</li></ul>
+<h3>How far to trust this</h3>
+<p>All of this was built and tested on one steering wheel, and some rules were added after seeing its mistakes. Expect more corrections on a different model. The next step is to try a second real panel, then a CATIA export.</p>
+<p>The model is a hobby design, and the pass and fail limits are examples from a public FAA document. The full numbers are in the <a href="report.html">sample report</a>.</p></section>
+</main>
+<footer><div class="in">Model: <a href="https://grabcad.com/library/formula-renault-2-0-steering-wheel-and-quick-release-system-1">Formula Renault 2.0 steering wheel</a> by Juan Remón, GrabCAD, 2014. It is a hobby model, shown here only as an example, and the CAD file is not included. This project is not connected to Renault, GrabCAD or SolidCraft.</div></footer>
+</html>

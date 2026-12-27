@@ -14,18 +14,26 @@ After that no internet is needed. `start_ai.bat` keeps the AI on this PC and tur
 
 ## Use
 
+Drag an `.igs` file onto `Drop CAD file here.bat`, or:
+
 ```
-python -I cas_measure.py panel.igs config.json results
-python -I assistant.py panel.igs config.json results
+python -I analyse.py panel.igs results
+python -I assistant.py panel.igs results/config.json results
 ```
 
-For a new panel, first set the part names, viewing direction and limits in `config.json`, and clear `icon_names` so the AI reads the labels. If the part names do not match, the script lists the names in the file and suggests which is which. Check that suggestion: in testing it was only partly right.
+`analyse.py` looks at the model, finds the front, the panel, the buttons, the display and the lights, and shows you a picture. Press Enter if it is right, or say what is wrong. Then it measures. `assistant.py` answers questions and changes limits, labels, notes and report columns.
+
+`cas_measure.py panel.igs config.json results` skips the AI's look and uses the part names in `config.json`. Your own limits also go in `config.json`.
+
+What happens inside, with pictures and test results: https://ashutoshrane.github.io/hmi-panel-measure/process.html
 
 ## Not covered
 
+- Only one model, the sample steering wheel, has been tested.
+- A panel and buttons that are one single body cannot be told apart. Files with only loose surfaces have not been tested.
 - CATIA exports have not been tested. The sample came from Creo.
 - Icons on curved or tilted surfaces, printed icons, and icons drawn only as curves are not found.
-- `validate.py` and `test_offline_ai.py` are written for the sample panel, and the second check may need changes for another one.
+- `test_offline_ai.py` is written for the sample panel.
 - The limits in `config.json` are examples from a public FAA document. Replace them with your own.
 
 The sample model is the [Formula Renault 2.0 steering wheel](https://grabcad.com/library/formula-renault-2-0-steering-wheel-and-quick-release-system-1) by Juan Remón on GrabCAD. The CAD file is not included; download it there.
