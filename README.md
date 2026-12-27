@@ -1,4 +1,4 @@
-# HMI panel measurement
+# AI-assisted CAS data validation
 
 Measures the buttons, labels, display and lights of a flat control panel from an IGES file, and writes a report and a CSV. An offline AI reads the labels and turns plain requests into changed settings. It never supplies a measured number.
 
