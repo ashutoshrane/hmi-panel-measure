@@ -706,21 +706,21 @@ def report(info, rows, items, icons, outer, flats, main_face, out, cfg):
     empty = sorted({f'{r["type"]}.{r["measure"]}' for r in rows if r["status"] == "NO LIMIT SET"})
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HMI measurement report: {e(info['model'])}</title><style>
-:root{{color-scheme:light}}body{{font:16px/1.5 system-ui,sans-serif;color:#1c2430;background:#fff;max-width:1100px;margin:0 auto;padding:32px 20px}}
-h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:20px;margin:40px 0 8px;border-top:1px solid #d5dbe3;padding-top:20px}}p,li{{max-width:75ch}}
+:root{{color-scheme:light}}body{{font:16px/1.5 Barlow,Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;color:#161616;background:#fff;max-width:1240px;margin:0 auto;padding:36px max(3vw,18px)}}
+h1{{font-size:42px;line-height:1.05;margin:0 0 10px;padding-top:18px;border-top:14px solid #ffe100}}h2{{font-size:28px;line-height:1.1;margin:48px 0 10px;border-top:2px solid #161616;padding-top:18px}}p,li{{max-width:75ch}}
 .scroll{{overflow-x:auto}}table{{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:8px 0}}
-th,td{{border-bottom:1px solid #e3e7ed;padding:6px 10px;text-align:right;vertical-align:top}}th:first-child,.l{{text-align:left}}thead th{{background:#f3f5f8}}
+th,td{{border-bottom:1px solid #e3e7ed;padding:6px 10px;text-align:right;vertical-align:top}}th:first-child,.l{{text-align:left}}thead th{{border-bottom:2px solid #161616;vertical-align:bottom}}
 small{{display:block;font-weight:400;color:#566273}}.pass{{background:#e0f3e6}}.fail{{background:#fbdcd9;font-weight:600}}.review{{background:#fff0c9;font-weight:600}}.not{{color:#8a4b00}}
 .key span{{padding:2px 8px;margin-right:8px;font-size:14px}}img{{width:100%;height:auto;border:1px solid #d5dbe3}}figure{{margin:12px 0}}figcaption{{font-size:14px;color:#566273}}
-svg{{width:100%;height:auto;border:1px solid #d5dbe3;background:#fbfcfd}}svg path{{fill:none;stroke:#7b8794;stroke-width:.2}}svg .pan{{fill:#e9edf2}}svg .button{{stroke:#0b5cad;stroke-width:.4}}
-svg .display{{stroke:#5b3fa0;stroke-width:.4}}svg .icon{{fill:#b3261e;stroke:none}}svg .bx{{fill:none;stroke:#b3261e;stroke-width:.12;stroke-dasharray:.6 .4}}
+svg{{width:100%;height:auto;border:1px solid #d5dbe3;background:#fbfcfd}}svg path{{fill:none;stroke:#7b8794;stroke-width:.2}}svg .pan{{fill:#e4e4e0}}svg .button{{stroke:#161616;stroke-width:.4}}
+svg .display{{stroke:#161616;stroke-width:.4}}svg .icon{{fill:#b3261e;stroke:none}}svg .bx{{fill:none;stroke:#b3261e;stroke-width:.12;stroke-dasharray:.6 .4}}
 svg text{{font:2.1px system-ui;text-anchor:middle;fill:#0b3d73}}svg .it{{fill:#8c1d18}}.two{{display:grid;grid-template-columns:1fr 1fr;gap:16px}}@media(max-width:700px){{.two{{grid-template-columns:1fr}}}}</style>
 <h1>HMI measurement report</h1><p>{e(info['model'])}, exported from {e(info['system'])}, units {e(info['unit'])}. Measured in {info['seconds']:.0f} seconds.</p>
 <p><b>{len([i for i in items if i['kind'] == 'button'])} buttons, {len(icons)} icons and labels, {len([i for i in items if i['kind'] not in ('button',)])} other parts, {len(rows)} measurements.</b>
 {len(chk)} of them were checked against the raw IGES curves; the largest difference was {worst:.4f} mm.</p>
 <p class="key"><span class="pass">{st['PASS']} pass</span><span class="fail">{st['FAIL']} fail</span><span class="review">{st['REVIEW']} review</span><span>{st['NO LIMIT SET']} no limit set</span><span class="not">{st['NOT MEASURED']} not measured</span></p>
 <ul>{notes}</ul>
-<h2>What was measured</h2>{drawing(items, icons, outer, main_face, flats)}<p>Drawn from the measured curves. Red: icons and labels. Blue: buttons. Purple: display.</p>
+<h2>What was measured</h2>{drawing(items, icons, outer, main_face, flats)}<p>Drawn from the measured curves. Red: icons and labels. Black: buttons and display.</p>
 <h2>Icons and labels</h2>{names}<p>All values in mm. X and Y are on the viewing plane, from the model's origin. <b>Height</b> is the whole label, from its lowest to its highest point. <b>Letter height</b> is one letter; if a label has two letter sizes, it is the smaller one. Hover over a value for how it was obtained.</p>
 {table([(i['id'], i['text']) for i in icons], ['width', 'height', 'letter_height', 'stroke_min', 'stroke_max', 'center_x', 'center_y', 'depth', 'shape_spacing_min', 'to_button', 'to_next_icon', 'to_panel_edge'])}
 <h2>Buttons</h2>{table([(i['id'], '') for i in items if i['kind'] == 'button'], ['width', 'height', 'outline_radius', 'center_x', 'center_y', 'top_above_panel', 'gap_min', 'gap_max', 'space_to_next_button', 'pitch_to_next_button', 'to_panel_edge'])}

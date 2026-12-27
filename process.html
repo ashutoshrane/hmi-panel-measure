@@ -2,47 +2,24 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Behind the scenes: AI-assisted CAS data validation</title>
+<title>Process and findings: AI-assisted CAS data validation</title>
 <meta name="description" content="Every step from CAD file to report, who does it, what was tested and what went wrong.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<header><div class="in">
-<a class="back" href="index.html">Back to the overview</a>
-<h1>What happens behind the scenes</h1>
-<p class="lead">Three helpers share the work. SolidCraft opens the CAD file. The offline AI looks at pictures and says what things are. Plain geometry decides what is visible, what touches what, and every number.</p>
-</div></header>
+<nav><a href="index.html">CAS data validation</a><a href="process.html">Process and findings</a><a href="report.html">Full report</a><a href="https://github.com/ashutoshrane/hmi-panel-measure">Code</a></nav>
 <main>
-<section style="border:0;margin-top:0"><h2>1. Open the file</h2><p class="who"><b>SolidCraft</b>, about 20 seconds</p>
-<p>SolidCraft imports the IGES file. The script also reads the same file as text, to recover part names, colours and exact edges. SolidCraft made 158 bodies from this file. The script saw that 113 were repeat copies and kept the 45 real parts.</p></section>
-
-<section><h2>2. Find the front</h2><p class="who"><span class="ai"><b class="ai">AI</b></span>, about 1 second per picture</p>
-<p>The AI gets a picture from each of six sides and answers four questions: what is this, how many buttons, is there a display, which words can you read? The side with the most controls is the front.</p>
-<div class="pics six"><figure class="yes"><img src="img/side-py.png" alt=""><figcaption><b>Front.</b> Steering wheel, display, reads RENAULT</figcaption></figure><figure><img src="img/side-ny.png" alt=""><figcaption>Steering wheel, no controls</figcaption></figure><figure><img src="img/side-px.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nx.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-pz.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nz.png" alt=""><figcaption>No controls. The AI called this side a submarine</figcaption></figure></div></section>
-
-<section><h2>3. Work out what each part is</h2><p class="who"><b>Geometry</b> first, then <span class="ai">AI</span>, then <b>geometry</b> again</p>
-<p>Geometry removes parts that cannot be seen from the front. Of 45 parts, about 30 are left, and only about 10 different shapes. The AI sees each shape twice: once as it is, and once coloured pink.</p>
-<div class="pics four"><figure><img src="img/part-buttons.png" alt=""><figcaption><b>Buttons.</b> Correct</figcaption></figure><figure><img src="img/part-display.png" alt=""><figcaption><b>Display.</b> Correct</figcaption></figure><figure><img src="img/part-lights.png" alt=""><figcaption><b>Lights.</b> Correct once real colours were added</figcaption></figure><figure><img src="img/part-screw.png" alt=""><figcaption><b>Screw.</b> The AI said button. The size rule corrected it</figcaption></figure></div>
-<p>Then fixed rules correct the AI:</p>
-<ul><li>Buttons must touch the panel. This removed four large screws that sit on the plate next to it.</li>
-<li>Anything under 7 mm is too small for a finger, so it is not a button. This removed three small screws.</li>
-<li>A light wider than 8 mm is treated as a lit button.</li>
-<li>A part that holds lights or a display is their frame, not one of them.</li></ul></section>
-
-<section><h2>4. Find which way is up</h2><p class="who"><span class="ai">AI</span>, 8 votes</p>
-<p>In the CAD file the wheel lies on its side. The AI compares four turned pictures, eight times, in a different order each time. If fewer than six votes agree, the report says it is not sure.</p>
-<div class="pics four"><figure><img src="img/turn0.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn1.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn2.png" alt=""><figcaption>0 votes</figcaption></figure><figure class="yes"><img src="img/turn3.png" alt=""><figcaption><b>8 of 8 votes</b></figcaption></figure></div></section>
-
-<section><h2>5. A person confirms</h2><p class="who"><b>You</b></p>
-<p>The result is shown as a list and a coloured picture. Press Enter to accept it, or type a correction such as "the display should be ignored" or "the allen screws are buttons".</p></section>
-
-<section><h2>6. Measure and check</h2><p class="who"><b>Geometry</b> and <b>SolidCraft</b>, about 1 minute</p>
-<p>Sizes come from the exact edges of each part. They are calculated a second time from the text of the IGES file, and spacing is measured again with SolidCraft's own Measure command. The AI takes no part in this step.</p></section>
-
-<section><h2>7. Read the labels</h2><p class="who"><span class="ai">AI</span>, about 1 second per label</p>
-<p>Each engraved label is redrawn as a clean black and white picture, and the AI reads it.</p>
-<div class="pics four"><figure><img src="img/label3.png" alt=""><figcaption>Read as RENAULT SPORT</figcaption></figure><figure><img src="img/label5.png" alt=""><figcaption>Read as PAGE+</figcaption></figure></div></section>
-
-<section><h2>Findings</h2>
-<div class="scroll"><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody>
+<div class="band yellow" style="padding-top:28px"><div class="in split"><h1>The AI says what things are. Geometry gives every number.</h1><p style="font-size:19px">Here is what happens between dropping in the CAD file and opening the report, with the real pictures from one run.</p></div></div>
+<div class="band" style="padding-top:0;padding-bottom:0"><div class="in">
+<section class="step" style="border:0"><div><b>SolidCraft</b><span>about 20 seconds</span></div><div><h2>Opens the CAD file</h2><p>SolidCraft imports the IGES file. The script also reads the same file as text, to recover part names, colours and exact edges. The import made 158 bodies. The script saw that 113 were repeat copies and kept the 45 real parts.</p></div></section>
+<section class="step"><div><b>AI</b><span>about 1 second per picture</span></div><div><h2>Finds the front</h2><p>The AI gets a picture from each side and answers four questions: what is this, how many buttons, is there a display, which words can you read? The side with the most controls is the front.</p><div class="pics six"><figure class="yes"><img src="img/side-py.png" alt=""><figcaption><b>Front.</b> Steering wheel, display, reads RENAULT</figcaption></figure><figure><img src="img/side-ny.png" alt=""><figcaption>Steering wheel, no controls</figcaption></figure><figure><img src="img/side-px.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nx.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-pz.png" alt=""><figcaption>No controls</figcaption></figure><figure><img src="img/side-nz.png" alt=""><figcaption>No controls. The AI called this side a submarine</figcaption></figure></div></div></section>
+<section class="step"><div><b>Geometry and AI</b><span>geometry has the last word</span></div><div><h2>Work out what each part is</h2><p>Geometry first removes parts that cannot be seen from the front. That leaves about 30 of 45 parts, in about 10 different shapes. The AI sees each shape as it is, and again coloured pink.</p><div class="pics"><figure><img src="img/part-buttons.png" alt=""><figcaption><b>Buttons.</b> Correct</figcaption></figure><figure><img src="img/part-display.png" alt=""><figcaption><b>Display.</b> Correct</figcaption></figure><figure><img src="img/part-lights.png" alt=""><figcaption><b>Lights.</b> Correct once real colours were added</figcaption></figure><figure><img src="img/part-screw.png" alt=""><figcaption><b>Screw.</b> The AI said button. The size rule corrected it</figcaption></figure></div><p style="margin-top:20px">Then fixed rules correct the AI:</p><ul><li>Buttons must touch the panel. This removed four large screws on the plate next to it.</li><li>Anything under 7 mm is too small for a finger. This removed three small screws.</li><li>A light wider than 8 mm is treated as a lit button.</li><li>A part that holds lights or a display is their frame, not one of them.</li></ul></div></section>
+<section class="step"><div><b>AI</b><span>8 votes</span></div><div><h2>Finds which way is up</h2><p>In the CAD file the wheel lies on its side. The AI compares four turned pictures eight times, in a different order each time. If fewer than six votes agree, the report says it is not sure.</p><div class="pics"><figure><img src="img/turn0.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn1.png" alt=""><figcaption>0 votes</figcaption></figure><figure><img src="img/turn2.png" alt=""><figcaption>0 votes</figcaption></figure><figure class="yes"><img src="img/turn3.png" alt=""><figcaption><b>8 of 8 votes</b></figcaption></figure></div></div></section>
+<section class="step"><div><b>You</b><span>one look</span></div><div><h2>Confirm the result</h2><p>You get a list and a coloured picture. Press Enter to accept it, or type a correction such as "the display should be ignored" or "the allen screws are buttons".</p></div></section>
+<section class="step"><div><b>Geometry</b><span>about 1 minute</span></div><div><h2>Measures everything</h2><p>Sizes come from the exact edges in the CAD geometry, never from a picture. They are calculated a second time from the raw file, and spacing is measured again with SolidCraft's own Measure tool. The AI takes no part in this.</p></div></section>
+<section class="step"><div><b>AI</b><span>about 1 second per label</span></div><div><h2>Names the labels</h2><p>In the CAD file a label is only engraved shapes, not text. The AI reads each one so that the report can say "PAGE +" instead of "ICON_5". This changes the name only. The sizes were already measured in the step before.</p><div class="pics"><figure><img src="img/label3.png" alt=""><figcaption>Read as RENAULT SPORT</figcaption></figure><figure><img src="img/label5.png" alt=""><figcaption>Read as PAGE+</figcaption></figure></div></div></section>
+</div></div>
+<section class="band grey"><div class="in"><h2>Findings</h2><div class="scroll"><table class="rows"><tbody>
 <tr><th>New model, normal part names, no setup</th><td>Panel, 6 buttons, display and 8 lights found. All 204 values equal to the setup made by hand</td></tr>
 <tr><th>Same model, every part name removed</th><td>Same result after the fixes below. All 204 values equal</td></tr>
 <tr><th>Sizes against the raw file</th><td>117 checked, no difference found</td></tr>
@@ -51,15 +28,12 @@
 <tr><th>Understanding requests about the report</th><td>28 of 30</td></tr>
 <tr><th>Understanding corrections</th><td>8 of 9</td></tr>
 <tr><th>A simple test part that is not a panel</th><td>Refused, nothing measured</td></tr>
-</tbody></table></div>
-<h3>What went wrong on the way</h3>
-<ul><li><b>The AI alone was not reliable.</b> In the first test without names it got 6 of 19 shapes right, because it called hidden washers and screws buttons. Combining it with geometry fixed this.</li>
+</tbody></table></div></div></section>
+<section class="band"><div class="in split top"><div><h2>What went wrong on the way</h2><ul><li><b>The AI alone was not reliable.</b> In the first test without names it got 6 of 19 shapes right, because it called hidden washers and screws buttons. Combining it with geometry fixed this.</li>
 <li><b>SolidCraft imported the 12 mm buttons as 20 mm balls</b> without a clear warning. Sizes are therefore taken from the edges.</li>
 <li><b>Small changes in wording changed the AI's answers.</b> That is why size and contact rules have the last word.</li>
-<li><b>The AI can misread a request.</b> "Delete all the results" became "remove the limits". It shows its plan and waits for a yes, so nothing changes by accident.</li></ul>
-<h3>How far to trust this</h3>
-<p>All of this was built and tested on one steering wheel, and some rules were added after seeing its mistakes. Expect more corrections on a different model. The next step is to try a second real panel, then a CATIA export.</p>
-<p>The model is a hobby design, and the pass and fail limits are examples from a public FAA document. The full numbers are in the <a href="report.html">sample report</a>.</p></section>
+<li><b>The AI can misread a request.</b> "Delete all the results" became "remove the limits". It shows its plan and waits for a yes, so nothing changes by accident.</li></ul></div>
+<div><h2>How far to trust this</h2><p>All of this was built and tested on one steering wheel, and some rules were added after seeing its mistakes. Expect more corrections on a different model. The next step is to try a second real panel, then a CATIA export.</p><p>The pass and fail limits are examples from a public FAA document. The full numbers are in the <a href="report.html">report</a>.</p></div></div></section>
 </main>
-<footer><div class="in">Model: <a href="https://grabcad.com/library/formula-renault-2-0-steering-wheel-and-quick-release-system-1">Formula Renault 2.0 steering wheel</a> by Juan Remón, GrabCAD, 2014. It is a hobby model, shown here only as an example, and the CAD file is not included. This project is not connected to Renault, GrabCAD or SolidCraft.</div></footer>
+<footer class="band yellow"><div class="in"><p>Model: <a href="https://grabcad.com/library/formula-renault-2-0-steering-wheel-and-quick-release-system-1">Formula Renault 2.0 steering wheel</a> by Juan Remón, GrabCAD, 2014. It is a hobby design, used here only as an example, and the CAD file is not included. This project is not connected to Renault, GrabCAD or SolidCraft.</p></div></footer>
 </html>
