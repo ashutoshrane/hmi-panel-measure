@@ -1,0 +1,152 @@
+{
+  "view_axis": [
+    0,
+    1,
+    0
+  ],
+  "up_axis": [
+    1,
+    0,
+    0
+  ],
+  "roles": {
+    "panel": "^BUTTONS_PANEL$",
+    "button": "^BUTTON(_\\d+)?$",
+    "display": "^LCD$",
+    "indicator": "^LEDS(_\\d+)?$"
+  },
+  "ignore_names": "^(COLOR|INTF|_+SHELL|MSBR)",
+  "icon_depth_mm": [
+    0.02,
+    0.5
+  ],
+  "label_gap": 0.6,
+  "offline_ai": "qwen3-vl:8b",
+  "icon_names": {
+    "ICON_1": "RADIO",
+    "ICON_2": "PIT",
+    "ICON_3": "RENAULT SPORT",
+    "ICON_4": "PAGE -",
+    "ICON_5": "PAGE +",
+    "ICON_6": "RAIN",
+    "ICON_7": "GEAR"
+  },
+  "report_notes": [
+    "The model is a hobby CAD model from GrabCAD (Formula Renault 2.0 steering wheel, by Juan Remón, 2014), not production data. GrabCAD's terms allow non-commercial, internal use.",
+    "The icons on this part are engraved words. It has no pictogram icons.",
+    "Limits marked EXAMPLE come from a public FAA document. They only show that pass/fail works. Your team's limits still have to be entered in config.json.",
+    "The buttons and their holes in the panel are both 6 mm in radius, so the 0.00 mm gap is really in the model."
+  ],
+  "limits": {
+    "button.width": {
+      "min": 9.5,
+      "max": 25,
+      "source": "EXAMPLE, not your team's limit: FAA HFDS 2003, Exhibit 6.1.5.8.1, bare fingertip"
+    },
+    "button.height": {
+      "min": 9.5,
+      "max": 25,
+      "source": "EXAMPLE, not your team's limit: FAA HFDS 2003, Exhibit 6.1.5.8.1, bare fingertip"
+    },
+    "button.space_to_next_button": {
+      "min": 13,
+      "max": null,
+      "source": "EXAMPLE, not your team's limit: FAA HFDS 2003, Exhibit 6.1.5.8.1, bare fingertip, one finger"
+    },
+    "icon.height": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.letter_height": {
+      "min": 2.3,
+      "max": null,
+      "source": "EXAMPLE, not your team's limit: FAA HFDS 2003, Exhibit 6.1.2.3.1, read from under 0.5 m (4.7 mm if read from 0.5 to 1 m)"
+    },
+    "button.outline_radius": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "button.top_above_panel": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "button.gap_min": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "button.gap_max": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "button.to_panel_edge": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.width": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.stroke_min": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.stroke_max": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.depth": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.shape_spacing_min": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.to_button": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.to_next_icon": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "icon.to_panel_edge": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "display.width": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "display.height": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "display.top_above_panel": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    },
+    "indicator.width": {
+      "min": null,
+      "max": null,
+      "source": "PLACEHOLDER: enter your team's limit"
+    }
+  }
+}
